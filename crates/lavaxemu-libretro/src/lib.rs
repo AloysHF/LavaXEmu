@@ -3,7 +3,7 @@ mod ffi;
 use std::{
     ffi::{CStr, CString, c_char, c_void},
     fs,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
     ptr,
     sync::{Mutex, MutexGuard},
 };
@@ -833,7 +833,24 @@ fn game_path(path: *const c_char) -> Option<PathBuf> {
     if path.is_empty() {
         return None;
     }
-    std::path::absolute(PathBuf::from(path.to_string_lossy().as_ref())).ok()
+    let path = PathBuf::from(path.to_string_lossy().as_ref());
+    // Device paths such as "sdmc:/switch/game.lav" are already absolute for
+    // the host filesystem layer; std::path::absolute would prepend the
+    // working directory and hide the device prefix.
+    if has_device_prefix(&path) {
+        return Some(path);
+    }
+    std::path::absolute(path).ok()
+}
+
+fn has_device_prefix(path: &Path) -> bool {
+    matches!(
+        path.components().next(),
+        Some(Component::Normal(name))
+            if name
+                .to_str()
+                .is_some_and(|name| name.len() > 1 && name.ends_with(':'))
+    )
 }
 
 fn import_companion_files(
@@ -1072,6 +1089,26 @@ mod tests {
         };
         assert!(!unsafe { retro_load_game(&info) });
     }
+
+    #[test]
+    fn keeps_device_prefixed_content_paths_as_written() {
+        for raw in ["sdmc:/switch/lavax/game.lav", "ums:/game.lav"] {
+            let path = CString::new(raw).unwrap();
+            assert_eq!(game_path(path.as_ptr()), Some(PathBuf::from(raw)));
+        }
+
+        let relative = CString::new("game.lav").unwrap();
+        let resolved = game_path(relative.as_ptr()).unwrap();
+        assert!(resolved.is_absolute());
+        assert!(resolved.ends_with("game.lav"));
+
+        assert!(!has_device_prefix(Path::new("/switch/lavax/game.lav")));
+        assert!(!has_device_prefix(Path::new("switch/game.lav")));
+        assert!(!has_device_prefix(Path::new("game.lav")));
+        #[cfg(windows)]
+        assert!(!has_device_prefix(Path::new("C:game.lav")));
+    }
+
     #[test]
     fn polls_keyboard_letters_confirmation_help_and_number_aliases() {
         unsafe extern "C" fn keyboard(_port: u32, device: u32, _index: u32, id: u32) -> i16 {
