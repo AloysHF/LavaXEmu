@@ -12,9 +12,9 @@ use std::cell::UnsafeCell;
 use std::ffi::c_void;
 use std::os::raw::{c_char, c_int, c_long, c_uint};
 
-use crate::switch_dirent::{convert, GlibcDirent, NewlibDirent};
+use crate::switch_dirent::{GlibcDirent, NewlibDirent, convert};
 
-extern "C" {
+unsafe extern "C" {
     fn __errno() -> *mut c_int;
     fn open(path: *const c_char, flags: c_int, ...) -> c_int;
     fn stat(path: *const c_char, buf: *mut NewlibStat) -> c_int;
@@ -152,13 +152,13 @@ fn convert_stat(rc: c_int, from: &NewlibStat, to: *mut GlibcStat64) -> c_int {
     rc
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn __errno_location() -> *mut c_int {
     __errno()
 }
 
 /// Variadic in C; on aarch64 Linux a variadic integer travels like a fixed one.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn open64(path: *const c_char, flags: c_int, mode: c_uint) -> c_int {
     let mut newlib = flags & 0o3; // access mode: the same numbers
     for (glibc, ours) in [
@@ -174,25 +174,25 @@ unsafe extern "C" fn open64(path: *const c_char, flags: c_int, mode: c_uint) -> 
     open(path, newlib, mode)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn stat64(path: *const c_char, buf: *mut GlibcStat64) -> c_int {
     let mut st: NewlibStat = std::mem::zeroed();
     convert_stat(stat(path, &mut st), &st, buf)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn fstat64(fd: c_int, buf: *mut GlibcStat64) -> c_int {
     let mut st: NewlibStat = std::mem::zeroed();
     convert_stat(fstat(fd, &mut st), &st, buf)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn lstat64(path: *const c_char, buf: *mut GlibcStat64) -> c_int {
     let mut st: NewlibStat = std::mem::zeroed();
     convert_stat(lstat(path, &mut st), &st, buf)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn fstatat64(
     dirfd: c_int,
     path: *const c_char,
@@ -206,13 +206,13 @@ unsafe extern "C" fn fstatat64(
     stat64(path, buf)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn lseek64(fd: c_int, offset: i64, whence: c_int) -> i64 {
     lseek(fd, offset, whence)
 }
 
 /// Only anonymous memory (std's thread stack guards); no files are mapped.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn mmap64(
     _addr: *mut c_void,
     len: usize,
@@ -233,7 +233,7 @@ unsafe extern "C" fn mmap64(
     ptr
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn munmap(addr: *mut c_void, _len: usize) -> c_int {
     free(addr);
     0
@@ -241,7 +241,7 @@ unsafe extern "C" fn munmap(addr: *mut c_void, _len: usize) -> c_int {
 
 /// newlib ships aligned_alloc but no posix_memalign, which std's allocator
 /// calls. std always passes a power-of-two alignment >= sizeof(void *).
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn posix_memalign(memptr: *mut *mut c_void, align: usize, size: usize) -> c_int {
     let ptr = aligned_alloc(align, size);
     if ptr.is_null() {
@@ -251,7 +251,7 @@ unsafe extern "C" fn posix_memalign(memptr: *mut *mut c_void, align: usize, size
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn getauxval(_kind: u64) -> u64 {
     0
 }
@@ -259,7 +259,7 @@ unsafe extern "C" fn getauxval(_kind: u64) -> u64 {
 /// getrandom (HashMap keys) from the console's random source; futex (std's
 /// locks) by yielding, which a wait may always do spuriously; anything else
 /// (statx) unsupported, so std falls back to the plain call.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn syscall(number: c_long, a1: c_long, a2: c_long) -> c_long {
     match number {
         SYS_GETRANDOM => {
@@ -278,14 +278,14 @@ unsafe extern "C" fn syscall(number: c_long, a1: c_long, a2: c_long) -> c_long {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn getrandom(buf: *mut c_void, len: usize, _flags: c_uint) -> isize {
     randomGet(buf, len);
     len as isize
 }
 
 /// One process, and std only names its threads with it.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn gettid() -> c_int {
     1
 }
@@ -302,7 +302,7 @@ static DIRENT_BUFFER: DirentBuffer = DirentBuffer(UnsafeCell::new(GlibcDirent::E
 /// std's directory walkers use the 64-bit name and decode the glibc layout,
 /// which aarch64 newlib does not use (16-bit inode, no offset or record
 /// length), so each entry is repacked before std sees it.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn readdir64(dir: *mut c_void) -> *mut c_void {
     let entry = readdir(dir);
     if entry.is_null() {
@@ -314,7 +314,7 @@ unsafe extern "C" fn readdir64(dir: *mut c_void) -> *mut c_void {
 }
 
 /// newlib keeps `DIR` opaque to us.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn dirfd(_dir: *mut c_void) -> c_int {
     set_errno(GLIBC_ENOSYS);
     -1
@@ -322,13 +322,13 @@ unsafe extern "C" fn dirfd(_dir: *mut c_void) -> c_int {
 
 /// Only std's `remove_dir_all` wants it; newlib has no `fdopendir` and no way
 /// to recover a path from the descriptor, so the call fails cleanly.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn fdopendir(_fd: c_int) -> *mut c_void {
     set_errno(GLIBC_ENOSYS);
     std::ptr::null_mut()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn openat64(
     dirfd: c_int,
     path: *const c_char,
@@ -342,7 +342,7 @@ unsafe extern "C" fn openat64(
     open64(path, flags, mode)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn unlinkat(dirfd: c_int, path: *const c_char, flags: c_int) -> c_int {
     if dirfd != AT_FDCWD {
         set_errno(GLIBC_ENOSYS);
@@ -356,7 +356,7 @@ unsafe extern "C" fn unlinkat(dirfd: c_int, path: *const c_char, flags: c_int) -
 }
 
 /// newlib has no `writev`; each buffer goes out with its own write.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn writev(fd: c_int, iov: *const Iovec, count: c_int) -> isize {
     let mut total: isize = 0;
     for i in 0..count.max(0) as usize {
@@ -374,7 +374,7 @@ unsafe extern "C" fn writev(fd: c_int, iov: *const Iovec, count: c_int) -> isize
 }
 
 /// newlib has no `readv`; each buffer is filled with its own read.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn readv(fd: c_int, iov: *const Iovec, count: c_int) -> isize {
     let mut total: isize = 0;
     for i in 0..count.max(0) as usize {
@@ -391,7 +391,7 @@ unsafe extern "C" fn readv(fd: c_int, iov: *const Iovec, count: c_int) -> isize 
     total
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn dlsym(_handle: *mut c_void, _name: *const c_char) -> *mut c_void {
     std::ptr::null_mut()
 }
@@ -399,7 +399,7 @@ unsafe extern "C" fn dlsym(_handle: *mut c_void, _name: *const c_char) -> *mut c
 /// std's `Instant` asks for `CLOCK_MONOTONIC` and panics when newlib answers
 /// EINVAL; monotonic clocks come from the system tick, and real time from
 /// newlib's `gettimeofday`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn clock_gettime(clock: c_int, tp: *mut NewlibTimespec) -> c_int {
     if tp.is_null() {
         set_errno(GLIBC_EINVAL);
@@ -429,7 +429,7 @@ unsafe extern "C" fn clock_gettime(clock: c_int, tp: *mut NewlibTimespec) -> c_i
 
 /// std sleeps through `clock_nanosleep`; newlib only has `nanosleep`, and the
 /// images carry no signals, so the clock id does not change the wait.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn clock_nanosleep(
     _clock: c_int,
     _flags: c_int,
@@ -440,12 +440,12 @@ unsafe extern "C" fn clock_nanosleep(
 }
 
 /// Switch homebrew memory is executable, so JIT pages need no remapping.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn mprotect(_addr: *mut c_void, _len: usize, _prot: c_int) -> c_int {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn sysconf(name: c_int) -> c_long {
     match name {
         30 => 4096, // _SC_PAGESIZE
@@ -460,18 +460,18 @@ unsafe extern "C" fn sysconf(name: c_int) -> c_long {
 
 /// No signal handlers on these images, so `pause` reports an interrupted call
 /// instead of blocking forever.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn pause() -> c_int {
     set_errno(GLIBC_EINTR);
     -1
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn pthread_setname_np(_thread: u64, _name: *const c_char) -> c_int {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn sched_getaffinity(_pid: c_int, cpusetsize: usize, mask: *mut c_void) -> c_int {
     if !mask.is_null() && cpusetsize >= 4 {
         (mask as *mut u32).write(0xF);
@@ -480,7 +480,7 @@ unsafe extern "C" fn sched_getaffinity(_pid: c_int, cpusetsize: usize, mask: *mu
 }
 
 /// Unsupported, so std falls back to stat64/fstat64.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn statx(
     _dirfd: c_int,
     _path: *const c_char,
@@ -493,37 +493,37 @@ unsafe extern "C" fn statx(
 }
 
 /// std looks up its own frames only for backtraces and unwinding.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn dl_iterate_phdr(_callback: *mut c_void, _data: *mut c_void) -> c_int {
     0
 }
 
 // The unwinder the glibc std wants: a panic that would unwind aborts.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_RaiseException(_exception: *mut c_void) -> c_int {
     abort()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_Resume(_exception: *mut c_void) -> ! {
     abort()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_DeleteException(_exception: *mut c_void) {}
 
 /// `_URC_END_OF_STACK`: no frames to report.
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_Backtrace(_trace: *mut c_void, _data: *mut c_void) -> c_int {
     5
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetIP(_context: *mut c_void) -> usize {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetIPInfo(_context: *mut c_void, before: *mut c_int) -> usize {
     if !before.is_null() {
         *before = 0;
@@ -531,28 +531,28 @@ unsafe extern "C" fn _Unwind_GetIPInfo(_context: *mut c_void, before: *mut c_int
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetLanguageSpecificData(_context: *mut c_void) -> *mut c_void {
     std::ptr::null_mut()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetRegionStart(_context: *mut c_void) -> usize {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetDataRelBase(_context: *mut c_void) -> usize {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_GetTextRelBase(_context: *mut c_void) -> usize {
     0
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_SetGR(_context: *mut c_void, _index: c_int, _value: usize) {}
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn _Unwind_SetIP(_context: *mut c_void, _value: usize) {}
