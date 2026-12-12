@@ -21,6 +21,11 @@ platform RetroArch supports:
 | Linux | x86_64, aarch64 | ✅ |
 | Android | aarch64, armv7 | ✅ |
 | iOS | aarch64 | ✅ |
+| Switch 1 (libnx) | aarch64 | ✅ |
+| Switch 2 (libounce) | aarch64 | ✅ |
+
+The Switch builds are NRO-based; see
+[Switch Libretro Core](Switch-Libretro-Core.md).
 
 ## Building
 
