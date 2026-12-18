@@ -27,6 +27,8 @@ platform RetroArch supports:
 The Switch builds are NRO-based; see
 [Switch Libretro Core](Switch-Libretro-Core.md).
 
+The Vita build is VPK-based; see
+[PS Vita Libretro Core](PSV-Libretro-Core.md).
 ## Building
 
 ```bash
