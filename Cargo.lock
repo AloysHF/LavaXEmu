@@ -476,7 +476,7 @@ dependencies = [
 
 [[package]]
 name = "lavaxemu"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "lavaxemu-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bincode",
  "crc32fast",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "lavaxemu-libretro"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "lavaxemu-core",
  "log",
