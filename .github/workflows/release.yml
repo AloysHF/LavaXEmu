@@ -689,10 +689,10 @@ jobs:
           # Generate the per-core game library configuration header used by
           # the fork's PS Vita static-core setup.
           cat > retroarch/psv_core_setup.h <<'EOF'
-          #define PSV_CORE_GAME_DIR "ux0:/data/lavax"
+          #define PSV_CORE_GAME_DIR "ux0:/retrovita/roms/lavaxemu"
           #define PSV_CORE_GAME_EXTENSIONS "lav|pac"
           #define PSV_CORE_NAME "LavaXEmu"
-          #define PSV_CORE_PLAYLIST_FILE "lavax.lpl"
+          #define PSV_CORE_PLAYLIST_FILE "lavaxemu.lpl"
           EOF
           cp res/logo_psv.png retroarch/pkg/vita/assets/ICON0.PNG
           make -C retroarch -f Makefile.vita HAVE_VITAGLES=1 VITA_TITLE_ID=LAVA00001 VITA_TITLE_NAME="LavaXEmu RetroArch" -j"$(nproc)"
