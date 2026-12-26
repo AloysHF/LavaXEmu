@@ -12,8 +12,8 @@ pub const ENVIRONMENT_GET_VARIABLE_UPDATE: u32 = 17;
 pub const ENVIRONMENT_SET_SUPPORT_NO_GAME: u32 = 18;
 #[cfg(not(target_os = "emscripten"))]
 pub const ENVIRONMENT_GET_LOG_INTERFACE: u32 = 27;
-pub const ENVIRONMENT_SET_CORE_OPTIONS: u32 = 56;
-pub const ENVIRONMENT_SET_CORE_OPTIONS_V2: u32 = 60;
+pub const ENVIRONMENT_SET_CORE_OPTIONS: u32 = 53;
+pub const ENVIRONMENT_SET_CORE_OPTIONS_V2: u32 = 67;
 
 pub const LOG_DEBUG: u32 = 0;
 pub const LOG_INFO: u32 = 1;
@@ -132,7 +132,6 @@ unsafe impl Sync for CoreOptionValue {}
 unsafe impl Sync for CoreOptionDefinition {}
 unsafe impl Sync for CoreOptionV2Category {}
 unsafe impl Sync for CoreOptionV2Definition {}
-unsafe impl Sync for CoreOptions {}
 unsafe impl Sync for CoreOptionsV2 {}
 
 /// Key/value pair queried through `RETRO_ENVIRONMENT_GET_VARIABLE`.
@@ -172,18 +171,12 @@ pub struct CoreOptionV2Category {
 pub struct CoreOptionV2Definition {
     pub key: *const c_char,
     pub desc: *const c_char,
+    pub desc_categorized: *const c_char,
     pub info: *const c_char,
+    pub info_categorized: *const c_char,
     pub category_key: *const c_char,
     pub values: [CoreOptionValue; CORE_OPTION_VALUES_MAX],
     pub default_value: *const c_char,
-}
-
-/// `retro_core_options`: the v1 core-options interface.
-#[derive(Clone, Copy)]
-#[repr(C)]
-pub struct CoreOptions {
-    pub definitions: *const CoreOptionDefinition,
-    pub num_definitions: usize,
 }
 
 /// `retro_core_options_v2`: the v2 core-options interface.
@@ -192,6 +185,4 @@ pub struct CoreOptions {
 pub struct CoreOptionsV2 {
     pub categories: *const CoreOptionV2Category,
     pub definitions: *const CoreOptionV2Definition,
-    pub num_categories: usize,
-    pub num_definitions: usize,
 }

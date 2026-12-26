@@ -611,7 +611,31 @@ static THEME_VALUES: [CoreOptionValue; CORE_OPTION_VALUES_MAX] = {
     values
 };
 
-static THEME_DEFINITION_V1: CoreOptionDefinition = CoreOptionDefinition {
+const EMPTY_OPTION_VALUE: CoreOptionValue = CoreOptionValue {
+    value: ptr::null(),
+    label: ptr::null(),
+};
+
+const EMPTY_DEFINITION_V1: CoreOptionDefinition = CoreOptionDefinition {
+    key: ptr::null(),
+    desc: ptr::null(),
+    info: ptr::null(),
+    values: [EMPTY_OPTION_VALUE; CORE_OPTION_VALUES_MAX],
+    default_value: ptr::null(),
+};
+
+const EMPTY_DEFINITION_V2: CoreOptionV2Definition = CoreOptionV2Definition {
+    key: ptr::null(),
+    desc: ptr::null(),
+    desc_categorized: ptr::null(),
+    info: ptr::null(),
+    info_categorized: ptr::null(),
+    category_key: ptr::null(),
+    values: [EMPTY_OPTION_VALUE; CORE_OPTION_VALUES_MAX],
+    default_value: ptr::null(),
+};
+
+const THEME_DEFINITION_V1: CoreOptionDefinition = CoreOptionDefinition {
     key: THEME_KEY.as_ptr(),
     desc: THEME_DESC.as_ptr(),
     info: THEME_INFO.as_ptr(),
@@ -619,25 +643,25 @@ static THEME_DEFINITION_V1: CoreOptionDefinition = CoreOptionDefinition {
     default_value: THEME_DEFAULT.as_ptr(),
 };
 
-static THEME_DEFINITION_V2: CoreOptionV2Definition = CoreOptionV2Definition {
+const THEME_DEFINITION_V2: CoreOptionV2Definition = CoreOptionV2Definition {
     key: THEME_KEY.as_ptr(),
     desc: THEME_DESC.as_ptr(),
+    desc_categorized: ptr::null(),
     info: THEME_INFO.as_ptr(),
+    info_categorized: ptr::null(),
     category_key: ptr::null(),
     values: THEME_VALUES,
     default_value: THEME_DEFAULT.as_ptr(),
 };
 
-static CORE_OPTIONS_V1: CoreOptions = CoreOptions {
-    definitions: ptr::from_ref(&THEME_DEFINITION_V1),
-    num_definitions: 1,
-};
+static CORE_OPTIONS_V1: [CoreOptionDefinition; 2] = [THEME_DEFINITION_V1, EMPTY_DEFINITION_V1];
+
+static THEME_DEFINITIONS_V2: [CoreOptionV2Definition; 2] =
+    [THEME_DEFINITION_V2, EMPTY_DEFINITION_V2];
 
 static CORE_OPTIONS_V2: CoreOptionsV2 = CoreOptionsV2 {
     categories: ptr::null(),
-    definitions: ptr::from_ref(&THEME_DEFINITION_V2),
-    num_categories: 0,
-    num_definitions: 1,
+    definitions: THEME_DEFINITIONS_V2.as_ptr(),
 };
 
 /// Publish the display-theme core option, preferring the v2 interface and
@@ -653,7 +677,7 @@ fn register_core_options(environment: EnvironmentCallback) {
     call_environment(
         environment,
         ENVIRONMENT_SET_CORE_OPTIONS,
-        ptr::from_ref(&CORE_OPTIONS_V1).cast_mut().cast(),
+        CORE_OPTIONS_V1.as_ptr().cast_mut().cast(),
     );
 }
 
