@@ -12,8 +12,8 @@ pub const ENVIRONMENT_GET_VARIABLE_UPDATE: u32 = 17;
 pub const ENVIRONMENT_SET_SUPPORT_NO_GAME: u32 = 18;
 #[cfg(not(target_os = "emscripten"))]
 pub const ENVIRONMENT_GET_LOG_INTERFACE: u32 = 27;
-pub const ENVIRONMENT_SET_CORE_OPTIONS: u32 = 56;
-pub const ENVIRONMENT_SET_CORE_OPTIONS_V2: u32 = 60;
+pub const ENVIRONMENT_SET_CORE_OPTIONS: u32 = 53;
+pub const ENVIRONMENT_SET_CORE_OPTIONS_V2: u32 = 67;
 
 pub const LOG_DEBUG: u32 = 0;
 pub const LOG_INFO: u32 = 1;
