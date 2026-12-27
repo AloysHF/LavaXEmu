@@ -50,7 +50,12 @@ target/release/lavaxemu path/to/game.lav
 - [Game Corpus Workflow Audit](docs/Game-Corpus-Audit.md) — per-title verified workflow evidence
 - [Game Compatibility](docs/Game-Compatibility.md) — supported profile, startup gallery and limitations
 - [LavaX Format](docs/lavax-format.md) — format research notes
-- [Contributing](docs/CONTRIBUTING.md) — development setup, acknowledgments and PR process
+- [Contributing](docs/CONTRIBUTING.md) — development setup and PR process
+
+## Acknowledgments
+
+- [LavaXVM](https://github.com/leesoft-mirage/LavaXVM) — reference LavaX
+  virtual machine implementation
 
 ## License
 

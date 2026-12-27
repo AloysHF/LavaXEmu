@@ -91,6 +91,10 @@ To help test game compatibility:
 
 See [Architecture](architecture.md) for an overview of the codebase structure.
 
+Format research notes are in [docs/lavax-format.md](lavax-format.md). Local
+test resources are git-ignored and not included in source or release
+packages.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under
@@ -99,11 +103,3 @@ the project's `GPL-2.0-or-later` license.
 ## Questions?
 
 Feel free to open an issue for any questions about contributing.
-
-## Acknowledgments
-
-- [LavaXVM](https://github.com/leesoft-mirage/LavaXVM) — reference LavaX
-  virtual machine implementation
-
-Format research notes are in [docs/lavax-format.md](lavax-format.md). Local
-test resources are git-ignored and not included in source or release packages.
