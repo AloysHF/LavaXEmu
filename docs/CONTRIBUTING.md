@@ -91,6 +91,10 @@ To help test game compatibility:
 
 See [Architecture](architecture.md) for an overview of the codebase structure.
 
+Format research notes are in [docs/lavax-format.md](lavax-format.md). Local
+test resources are git-ignored and not included in source or release
+packages.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under
