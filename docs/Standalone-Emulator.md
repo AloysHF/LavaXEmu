@@ -33,6 +33,40 @@ cargo build --release -p lavaxemu
 
 The binary is produced at `target/release/lavaxemu` (`.exe` on Windows).
 
+## GUI launcher
+
+Starting `lavaxemu` with **no arguments** opens a launcher window instead of
+printing a CLI error. It lets you pick a `.lav` program or `.pac` package and
+spawns the same executable with explicit CLI arguments. Dropping a file sets
+the program.
+
+The launcher shows the equivalent command line (`lavaxemu.exe …`) live as you
+edit the form, with a copy button for pasting into a terminal. An optional
+extra-arguments field appends additional CLI flags (for example `--scale 4`)
+to both the preview and the launched process. The `添加参数` list is generated
+from the real `lavaxemu` CLI definition, so every available option is listed
+with its Chinese description, value placeholder and default; clicking an entry
+inserts it. Typing `--` shows matching completions, and the field checks the
+input live: unknown options, missing values, duplicates and stray positional
+arguments are reported and block launching until fixed.
+
+LavaXEmu needs no firmware or system directory, so the launcher only asks for
+the program or package file.
+
+Passing **any** argument — including `--help`, `--version`, a game path, or a
+headless flag — bypasses the launcher and keeps the command-line behaviour
+described below. The launcher remembers recent programs in the platform config
+directory (`%APPDATA%\lavaxemu` on Windows,
+`~/Library/Application Support/lavaxemu` on macOS, `$XDG_CONFIG_HOME/lavaxemu`
+or `~/.config/lavaxemu` on Linux). Child output goes to
+`%TEMP%\lavaxemu-last-launch.log` and its tail is shown if the emulator exits
+with an error. When started by double-click on Windows, the short-lived
+console window is hidden; a terminal you opened yourself stays open.
+
+The launcher UI lives in the shared
+[`emu-shell`](https://github.com/AloysHF/emu-shell) crate so future emulator
+projects can reuse the same shell instead of copying the window code.
+
 ## Synopsis
 
 ```text

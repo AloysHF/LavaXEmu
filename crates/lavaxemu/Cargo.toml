@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 lavaxemu-core.workspace = true
+emu-shell.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 minifb.workspace = true
