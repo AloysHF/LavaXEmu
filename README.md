@@ -196,6 +196,12 @@ starting, pausing and resuming a single-player match.
 Download the latest binary from the
 [Releases](https://github.com/AloysHF/LavaXEmu/releases) page and run:
 
+Running `lavaxemu` without any arguments opens a GUI launcher (pick a `.lav`
+program or `.pac` package, or drag it in; preview and copy the equivalent
+command line, and add extra CLI arguments via a picker with completions and
+live validation). Passing any argument keeps the command-line behaviour below
+unchanged.
+
 ```bash
 lavaxemu path/to/game.lav
 ```
